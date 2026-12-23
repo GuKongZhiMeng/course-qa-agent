@@ -1,0 +1,5 @@
+[
+  {"id": "demo-1", "type": "fact", "question": "什么是因果掩码？", "evidence": ["C02"], "expected": "屏蔽后续位置"},
+  {"id": "demo-2", "type": "calculation", "question": "计算 128 * 4", "evidence": [], "expected": "512"},
+  {"id": "demo-3", "type": "unanswerable", "question": "下周机房在哪里？", "evidence": [], "expected": "证据不足"}
+]
