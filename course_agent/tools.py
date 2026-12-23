@@ -4,6 +4,7 @@ import json
 import operator
 from pathlib import Path
 import re
+from typing import TypedDict
 
 CARDS_PATH = Path(__file__).resolve().parents[1] / "data" / "cards.json"
 OPERANDS = re.compile(
@@ -13,9 +14,21 @@ OPERANDS = re.compile(
 OPERATIONS = {"+": operator.add, "-": operator.sub, "*": operator.mul, "/": operator.truediv}
 
 
-def search_cards(query: str, limit: int = 2) -> list[dict]:
+class CardMatch(TypedDict):
+    id: str
+    title: str
+    text: str
+
+
+class Card(CardMatch):
+    keywords: list[str]
+
+
+def search_cards(query: str, limit: int = 2) -> list[CardMatch]:
     """Return short matches ranked by the number of matching keywords."""
-    cards = json.loads(CARDS_PATH.read_text(encoding="utf-8"))
+    if not query.strip() or limit <= 0:
+        return []
+    cards: list[Card] = json.loads(CARDS_PATH.read_text(encoding="utf-8"))
     folded = query.casefold()
     ranked = sorted(
         ((sum(keyword.casefold() in folded for keyword in card["keywords"]), card)
@@ -23,7 +36,7 @@ def search_cards(query: str, limit: int = 2) -> list[dict]:
         key=lambda pair: (-pair[0], pair[1]["id"]),
     )
     return [
-        {key: card[key] for key in ("id", "title", "text")}
+        CardMatch(id=card["id"], title=card["title"], text=card["text"])
         for score, card in ranked if score
     ][:limit]
 

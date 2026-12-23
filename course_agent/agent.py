@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
-from .tools import calculate, search_cards
+from .tools import CardMatch, calculate, search_cards
 
 
 @dataclass(frozen=True)
@@ -16,7 +16,7 @@ class Action:
 class Observation:
     name: str
     argument: str
-    result: str | list[dict]
+    result: str | list[CardMatch]
     ok: bool = True
 
 
@@ -59,16 +59,24 @@ def _finish(trace: list[Observation], limit_hit: bool = False) -> Answer:
 
 
 def run_agent(question: str, planner: Planner | None = None, max_tools: int = 3) -> Answer:
+    planner = planner if planner is not None else DemoPlanner()
+    trace, limit_hit = collect_observations(question, planner, max_tools)
+    return _finish(trace, limit_hit)
+
+
+def collect_observations(
+    question: str, planner: Planner, max_tools: int = 3
+) -> tuple[list[Observation], bool]:
+    """Return actual tool observations and whether the budget stopped a call."""
     if max_tools < 0:
         raise ValueError("max_tools 不能为负数。")
-    planner = planner if planner is not None else DemoPlanner()
     trace = []
     for step in range(max_tools + 1):
         action = planner.next_action(question, list(trace))
         if action.name == "finish":
-            return _finish(trace)
+            return trace, False
         if step == max_tools:
-            return _finish(trace, limit_hit=True)
+            return trace, True
         if action.name == "search":
             trace.append(Observation("search", action.argument, search_cards(action.argument)))
         elif action.name == "calculate":
